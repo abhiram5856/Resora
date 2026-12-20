@@ -166,7 +166,10 @@ async def redis_configure(maxmemory_mb: int | None, policy: str | None) -> dict[
     client = get_redis_client()
     try:
         if maxmemory_mb is not None:
-            await client.config_set("maxmemory", f"{maxmemory_mb}mb" if maxmemory_mb > 0 else "0")
+            effective_mb = maxmemory_mb
+            if config.REDIS_MAX_MB > 0:
+                effective_mb = config.REDIS_MAX_MB if effective_mb == 0 else min(effective_mb, config.REDIS_MAX_MB)
+            await client.config_set("maxmemory", f"{effective_mb}mb" if effective_mb > 0 else "0")
         if policy is not None:
             await client.config_set("maxmemory-policy", policy)
         cfg = await client.config_get("maxmemory")

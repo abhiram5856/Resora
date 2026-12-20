@@ -8,6 +8,8 @@ from redis.exceptions import RedisError, ResponseError
 from ..java_bridge import ResoraEngineError, call_engine
 from .client import get_redis_client
 
+_redis_lab_lock = asyncio.Lock()
+
 APPROXIMATION_NOTES = [
     "Redis does NOT maintain a global exact doubly-linked list across all keys for LRU/LFU. Instead, it samples a small pool (`maxmemory-samples`, default 5) using a 24-bit LRU clock or an 8-bit logarithmic Morris LFU counter to avoid pointer overhead.",
     "Java Cache Engine (`resora-engine`) executes exact O(1) linked-list / LinkedHashSet eviction in-process with deterministic tie-breaking and zero network round-trip.",
@@ -28,6 +30,11 @@ async def _cleanup_prefix(client, prefix: str) -> int:
 
 
 async def run_redis_experiment(experiment: str, policy: str = "allkeys-lru", ttl_seconds: int = 2) -> dict[str, Any]:
+    async with _redis_lab_lock:
+        return await _run_redis_experiment_locked(experiment, policy, ttl_seconds)
+
+
+async def _run_redis_experiment_locked(experiment: str, policy: str = "allkeys-lru", ttl_seconds: int = 2) -> dict[str, Any]:
     exp = experiment.lower()
     client = get_redis_client()
     prefix = "resora:exp:"
@@ -195,6 +202,16 @@ async def run_redis_experiment(experiment: str, policy: str = "allkeys-lru", ttl
 
 
 async def compare_redis_vs_java(
+    requests: list[str],
+    java_algorithm: str = "LRU",
+    java_capacity: int = 10,
+    redis_policy: str = "allkeys-lru",
+) -> dict[str, Any]:
+    async with _redis_lab_lock:
+        return await _compare_redis_vs_java_locked(requests, java_algorithm, java_capacity, redis_policy)
+
+
+async def _compare_redis_vs_java_locked(
     requests: list[str],
     java_algorithm: str = "LRU",
     java_capacity: int = 10,

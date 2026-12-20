@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: resora-platform
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /health
+    envVars:
+      - key: RESORA_MAX_CONCURRENT
+        value: "2"
+      - key: RESORA_JAVA_OPTS
+        value: "-Xms32m -Xmx160m -XX:+UseSerialGC"
+      - key: RESORA_REDIS_MAX_MB
+        value: "48"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: RESORA_DB_PATH
+        value: "/tmp/resora.db"

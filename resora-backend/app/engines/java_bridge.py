@@ -56,7 +56,7 @@ def call_engine_sync(request: dict, timeout: float | None = None) -> dict:
         )
     try:
         proc = subprocess.run(
-            [config.JAVA_BIN, "-jar", str(config.JAR_PATH)],
+            [config.JAVA_BIN, *config.JAVA_OPTS, "-jar", str(config.JAR_PATH)],
             input=json.dumps(request),
             capture_output=True,
             text=True,

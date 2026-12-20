@@ -1,9 +1,11 @@
 """RESORA FastAPI Modular Monolith Application."""
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .engines.java_bridge import ResoraEngineError, jar_present, java_found, java_major_version
@@ -29,6 +31,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.exception_handler(ResoraEngineError)
@@ -89,3 +92,20 @@ app.include_router(lb_router.router)
 app.include_router(redis_router.router)
 app.include_router(trace_router.router)
 app.include_router(history_router.router)
+
+_dist_dir = config.FRONTEND_DIST.resolve()
+_index_html = _dist_dir / "index.html"
+if _dist_dir.is_dir() and _index_html.is_file():
+    _assets_dir = _dist_dir / "assets"
+    if _assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="frontend-assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="API endpoint not found.")
+        if full_path:
+            candidate = (_dist_dir / full_path).resolve()
+            if candidate.is_relative_to(_dist_dir) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(_index_html)
