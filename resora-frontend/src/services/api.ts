@@ -42,6 +42,25 @@ import type {
 const rawBase = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 export const API_BASE = rawBase.trim().replace(/\/+$/, "");
 
+const WORKSPACE_STORAGE_KEY = "resora-workspace-id";
+
+export function getWorkspaceId(): string {
+  try {
+    const existing = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (existing && /^[A-Za-z0-9_-]{1,64}$/.test(existing)) {
+      return existing;
+    }
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().replace(/-/g, "")
+        : `ws_${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return "default";
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   isNetworkError: boolean;
@@ -76,6 +95,7 @@ async function requestJson<T>(
       ...init,
       headers: {
         "Content-Type": "application/json",
+        "X-Resora-Workspace": getWorkspaceId(),
         ...init?.headers,
       },
     });
@@ -248,7 +268,8 @@ export function clearHistoryRuns(): Promise<{ ok: true; deletedCount: number }> 
 }
 
 export function historyCsvDownloadUrl(): string {
-  return buildUrl("/api/history/export.csv");
+  const qs = new URLSearchParams({ workspace: getWorkspaceId() }).toString();
+  return buildUrl(`/api/history/export.csv?${qs}`);
 }
 
 export function fetchSampleTrace(

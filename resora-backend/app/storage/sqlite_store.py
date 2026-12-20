@@ -26,6 +26,7 @@ class SqliteStore:
                 """
                 CREATE TABLE IF NOT EXISTS experiment_runs (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    workspace_id TEXT NOT NULL DEFAULT 'default',
                     module TEXT NOT NULL,
                     title TEXT NOT NULL,
                     summary_json TEXT NOT NULL,
@@ -34,17 +35,30 @@ class SqliteStore:
                 )
                 """
             )
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(experiment_runs)").fetchall()}
+            if "workspace_id" not in cols:
+                conn.execute("ALTER TABLE experiment_runs ADD COLUMN workspace_id TEXT NOT NULL DEFAULT 'default'")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_experiment_runs_workspace ON experiment_runs (workspace_id, id DESC)"
+            )
             conn.commit()
 
-    def save_run(self, module: str, title: str, summary: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+    def save_run(
+        self,
+        module: str,
+        title: str,
+        summary: dict[str, Any],
+        payload: dict[str, Any],
+        workspace_id: str = "default",
+    ) -> dict[str, Any]:
         created_at = datetime.now(timezone.utc).isoformat()
         with self._connect() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO experiment_runs (module, title, summary_json, payload_json, created_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO experiment_runs (workspace_id, module, title, summary_json, payload_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (module, title, json.dumps(summary), json.dumps(payload), created_at),
+                (workspace_id, module, title, json.dumps(summary), json.dumps(payload), created_at),
             )
             conn.commit()
             run_id = cur.lastrowid
@@ -56,18 +70,23 @@ class SqliteStore:
             "createdAt": created_at,
         }
 
-    def list_runs(self, module: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_runs(
+        self,
+        module: str | None = None,
+        limit: int = 50,
+        workspace_id: str = "default",
+    ) -> list[dict[str, Any]]:
         limit = max(1, min(limit, 200))
         with self._connect() as conn:
             if module:
                 rows = conn.execute(
-                    "SELECT id, module, title, summary_json, created_at FROM experiment_runs WHERE module = ? ORDER BY id DESC LIMIT ?",
-                    (module, limit),
+                    "SELECT id, module, title, summary_json, created_at FROM experiment_runs WHERE workspace_id = ? AND module = ? ORDER BY id DESC LIMIT ?",
+                    (workspace_id, module, limit),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT id, module, title, summary_json, created_at FROM experiment_runs ORDER BY id DESC LIMIT ?",
-                    (limit,),
+                    "SELECT id, module, title, summary_json, created_at FROM experiment_runs WHERE workspace_id = ? ORDER BY id DESC LIMIT ?",
+                    (workspace_id, limit),
                 ).fetchall()
         return [
             {
@@ -80,11 +99,11 @@ class SqliteStore:
             for r in rows
         ]
 
-    def get_run(self, run_id: int) -> dict[str, Any] | None:
+    def get_run(self, run_id: int, workspace_id: str = "default") -> dict[str, Any] | None:
         with self._connect() as conn:
             r = conn.execute(
-                "SELECT id, module, title, summary_json, payload_json, created_at FROM experiment_runs WHERE id = ?",
-                (run_id,),
+                "SELECT id, module, title, summary_json, payload_json, created_at FROM experiment_runs WHERE id = ? AND workspace_id = ?",
+                (run_id, workspace_id),
             ).fetchone()
         if not r:
             return None
@@ -97,14 +116,17 @@ class SqliteStore:
             "createdAt": r["created_at"],
         }
 
-    def delete_run(self, run_id: int) -> bool:
+    def delete_run(self, run_id: int, workspace_id: str = "default") -> bool:
         with self._connect() as conn:
-            cur = conn.execute("DELETE FROM experiment_runs WHERE id = ?", (run_id,))
+            cur = conn.execute(
+                "DELETE FROM experiment_runs WHERE id = ? AND workspace_id = ?",
+                (run_id, workspace_id),
+            )
             conn.commit()
             return cur.rowcount > 0
 
-    def clear_runs(self) -> int:
+    def clear_runs(self, workspace_id: str = "default") -> int:
         with self._connect() as conn:
-            cur = conn.execute("DELETE FROM experiment_runs")
+            cur = conn.execute("DELETE FROM experiment_runs WHERE workspace_id = ?", (workspace_id,))
             conn.commit()
             return cur.rowcount

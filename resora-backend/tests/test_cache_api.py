@@ -177,6 +177,31 @@ def test_history_crud(client):
     assert client.get(f"/api/history/{run_id}").status_code == 404
 
 
+def test_history_workspace_isolation(client):
+    alice = {"X-Resora-Workspace": "alice_browser_1"}
+    bob = {"X-Resora-Workspace": "bob_browser_2"}
+
+    r_a = client.post(
+        "/api/history",
+        headers=alice,
+        json={"module": "cache", "title": "Alice Run", "summary": {}, "payload": {}},
+    )
+    r_b = client.post(
+        "/api/history",
+        headers=bob,
+        json={"module": "cache", "title": "Bob Run", "summary": {}, "payload": {}},
+    )
+    assert r_a.status_code == 200 and r_b.status_code == 200
+
+    assert [r["title"] for r in client.get("/api/history", headers=alice).json()["runs"]] == ["Alice Run"]
+    assert [r["title"] for r in client.get("/api/history", headers=bob).json()["runs"]] == ["Bob Run"]
+    assert client.get(f"/api/history/{r_b.json()['run']['id']}", headers=alice).status_code == 404
+
+    assert client.delete("/api/history", headers=alice).json()["deletedCount"] == 1
+    assert client.get("/api/history", headers=alice).json()["runs"] == []
+    assert [r["title"] for r in client.get("/api/history", headers=bob).json()["runs"]] == ["Bob Run"]
+
+
 @pytest.mark.parametrize(
     "payload",
     [
