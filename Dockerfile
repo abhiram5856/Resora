@@ -37,4 +37,4 @@ ENV RESORA_JAR=/app/resora-engine/target/resora-engine.jar \
 
 WORKDIR /app/resora-backend
 EXPOSE 8000
-CMD ["sh", "-c", "redis-server --daemonize yes --bind 127.0.0.1 --port 6379 --appendonly no --maxmemory 32mb --maxmemory-policy allkeys-lru && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "redis-server --daemonize yes --bind 127.0.0.1 --port 6379 --dir /tmp --save \"\" --appendonly no --maxmemory 32mb --maxmemory-policy allkeys-lru && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
