@@ -11,7 +11,7 @@ This document contains every ready-to-submit text, checklist item, and verificat
 | **Email** | `cheppanubrother175@gmail.com` |
 | **Team Number \*** | *(Enter your assigned Team Number — tell the assistant if you want it stamped onto Slide 1 of the PDF/PPTX and submitted)* |
 | **Deployed Project URL \*** | Ready to deploy via [`Dockerfile`](../Dockerfile) + [`render.yaml`](../render.yaml) (single-URL React + FastAPI + Java 17 + Redis 7 service) |
-| **Project Presentation (PPT/PDF) \*** | [`docs/RESORA_Presentation.pdf`](RESORA_Presentation.pdf) (`1.73 MB`, 11 slides) or [`docs/RESORA_Presentation.pptx`](RESORA_Presentation.pptx) (`0.42 MB`) — both under the 10 MB limit |
+| **Project Presentation (PPT/PDF) \*** | [`docs/RESORA_Presentation.pdf`](RESORA_Presentation.pdf) (`2.18 MB`, 11 retro-styled slides) or [`docs/RESORA_Presentation.pptx`](RESORA_Presentation.pptx) (`0.40 MB`) — both under the 10 MB limit |
 | **Demo Video Link (2–3 min)** | Existing crisp walkthrough: [`docs/media/resora-demo.mp4`](media/resora-demo.mp4) (`1:40`, `1440x900`, `9.22 MB`). See Section 3 below for uploading or extending to `2:20` with voiceover. |
 | **Uniqueness Statement \*** | Ready to paste (see Section 2 below) |
 
@@ -28,7 +28,7 @@ This document contains every ready-to-submit text, checklist item, and verificat
 > 2. **Mathematically Grounded Trace & Capacity Sizing:** Uploaded CSV logs undergo strict row validation (zero silent drops) and an $O(N \log N)$ Fenwick-tree stack-distance pass to compute exact Mattson LRU hit-ratio curves, while `CapacityOptimizer` uses Kneedle perpendicular-chord knee detection to pinpoint diminishing-returns cache sizing.
 > 3. **Verified Speedup & Allocation Telemetry:** Optimized engines achieve **18.4x** speedup at `cap=100` (500k Zipfian), **71.4x** at `cap=500`, and **627.2x** at `cap=5,000`, proving both the Zipfian (`LFU 64.4%` vs `LRU 57.6%`) vs Recency (`LRU 73.0%` vs `LFU 28.4%`) trade-off and space-time heap cost (`~353 KB` vs `240–280 KB`), with optimized `ThreadMXBean` allocation rates matching OpenJDK JMH `-prof gc` within `0.01 B/op`.
 > 4. **Live Redis 7 vs Exact Theory Contrast:** Integrates real `redis:7-alpine` RESP commands to demonstrate why Redis's approximated 24-bit LRU and 8-bit Morris LFU sampling (`maxmemory-samples`) diverge from exact $O(1)$ data structures.
-> 5. **Strict Honesty Model & Automated QA:** Explicitly separates real JVM/Redis measurements, exact trace math, and deterministic discrete-event simulations (`28/28` JUnit 5 tests, `31/31` FastAPI `pytest` integration tests, `0` lint/TS errors).
+> 5. **Intentionally Zero-Login & Strict Honesty Model:** Explicitly omitted login/auth walls and external user/cloud databases so evaluators access every module in 1 click—using embedded SQLite (`resora.db`, WAL mode) scoped by anonymous browser header `X-Resora-Workspace` for multi-user isolation—while cleanly separating real JVM/Redis measurements, exact trace math, and discrete-event simulations (`28/28` JUnit 5 tests, `32/32` FastAPI `pytest` integration tests, `0` lint/TS errors).
 
 ---
 
