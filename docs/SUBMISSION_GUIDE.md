@@ -10,7 +10,7 @@ This document contains every ready-to-submit text, checklist item, and verificat
 |---|---|
 | **Email** | `cheppanubrother175@gmail.com` |
 | **Team Number \*** | *(Enter your assigned Team Number — tell the assistant if you want it stamped onto Slide 1 of the PDF/PPTX and submitted)* |
-| **Deployed Project URL \*** | Ready to deploy via [`Dockerfile`](../Dockerfile) + [`render.yaml`](../render.yaml) (single-URL React + FastAPI + Java 17 + Redis 7 service) |
+| **Deployed Project URL \*** | `https://resora-platform.onrender.com` *(Verified LIVE — Frontend + FastAPI + Java 17 + Redis + SQLite)* |
 | **Project Presentation (PPT/PDF) \*** | [`docs/RESORA_Presentation.pdf`](RESORA_Presentation.pdf) (`2.18 MB`, 11 retro-styled slides) or [`docs/RESORA_Presentation.pptx`](RESORA_Presentation.pptx) (`0.40 MB`) — both under the 10 MB limit |
 | **Demo Video Link (2–3 min)** | Existing crisp walkthrough: [`docs/media/resora-demo.mp4`](media/resora-demo.mp4) (`1:40`, `1440x900`, `9.22 MB`). See Section 3 below for uploading or extending to `2:20` with voiceover. |
 | **Uniqueness Statement \*** | Ready to paste (see Section 2 below) |
